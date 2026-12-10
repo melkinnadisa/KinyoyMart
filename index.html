@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kinyoy Mart — Belanja Sembako Harian Lengkap</title>
+    <!-- Menggunakan Tailwind CSS untuk tata letak responsif HP & Desktop -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Plus Jakarta Sans agar terlihat modern dan bersih -->
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #FAF9F6; color: #1F2937; }
+        .custom-scroll::-webkit-scrollbar { width: 6px; }
+        .custom-scroll::-webkit-scrollbar-thumb { background-color: #CBD5E1; border-radius: 10px; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- NAVIGASI ATAS -->
+    <header class="bg-white border-b border-stone-200 sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+            <!-- Logo Toko -->
+            <div class="flex items-center gap-2.5 cursor-pointer" onclick="window.scrollTo({top:0, behavior:'smooth'})">
+                <div class="w-9 h-9 bg-emerald-700 text-white rounded-lg flex items-center justify-center font-bold text-lg">K</div>
+                <div>
+                    <h1 class="font-bold text-lg text-stone-900 leading-none">KinyoyMart</h1>
+                    <p class="text-[11px] text-stone-500">Sembako & Kebutuhan Dapur</p>
+                </div>
+            </div>
+
+            <!-- Tombol Lacak Pesanan, Keranjang -->
+            <div class="flex items-center gap-2 sm:gap-4">
+                <button onclick="openModal('modalTrack')" class="text-sm font-medium text-stone-600 hover:text-emerald-700 px-3 py-2 rounded-lg hover:bg-stone-100 transition">
+                    Lacak Pesanan
+                </button>
+                
+                <button onclick="openCart()" class="relative bg-emerald-50 text-emerald-800 hover:bg-emerald-100 px-3.5 py-2 rounded-lg font-semibold text-sm flex items-center gap-2 transition">
+                    <span>Keranjang</span>
+                    <span id="cartBadge" class="bg-emerald-700 text-white text-xs px-2 py-0.5 rounded-full">0</span>
+                </button>
+
+
+            </div>
+        </div>
+    </header>
+
+    <!--  BANNER PROMO SINGKAT  -->
+    <section class="bg-emerald-800 text-white">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 flex flex-col md:flex-row items-center justify-between gap-6">
+            <div class="max-w-xl">
+                <span class="inline-block bg-emerald-700 text-emerald-100 text-xs font-semibold px-3 py-1 rounded-full mb-3">
+                    Pengiriman Setiap Hari • Mulai Pukul 07.00-17.00
+                </span>
+                <h2 class="text-2xl sm:text-3xl font-bold leading-snug mb-2">
+                    Belanja Kebutuhan Dapur Lebih Santai, Tanpa Harus Antre di Pasar.
+                </h2>
+                <p class="text-emerald-100 text-sm sm:text-base">
+                    Mau masak apa hari ini? Beras pulen, minyak goreng, telur segar, sampai bumbu dapur semuanya lengkap. Tinggal tunggu di rumah, pesanan langsung meluncur ke depan pintu!
+                </p>
+            </div>
+            <!-- Pencarian Cepat Resi di Banner -->
+            <div class="bg-white/10 backdrop-blur-sm p-4 rounded-xl border border-white/15 w-full md:w-80">
+                <p class="text-xs font-medium text-emerald-100 mb-2">Sudah memesan? Cek status pengiriman:</p>
+                <div class="flex gap-2">
+                    <input type="text" id="quickResiInput" placeholder="Contoh: SMB-882910" class="w-full px-3 py-2 rounded-lg text-sm text-stone-900 focus:outline-none">
+                    <button onclick="quickTrack()" class="bg-amber-500 hover:bg-amber-600 text-stone-950 font-semibold px-4 py-2 rounded-lg text-sm transition">
+                        Cek
+                    </button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- FILTER PENCARIAN & KATALOG PRODUK -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-grow w-full">
+        
+        <!-- Baris Filter: Kata Kunci, Kategori, Harga -->
+        <div class="bg-white p-4 rounded-xl border border-stone-200 shadow-sm mb-8">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                <!-- Cari Kata Kunci -->
+                <div>
+                    <label class="block text-xs font-semibold text-stone-500 mb-1">Cari Nama Barang</label>
+                    <input type="text" id="searchInput" oninput="filterProducts()" placeholder="Ketik beras, minyak, gula..." 
+                           class="w-full border border-stone-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-600">
+                </div>
+
+                <!-- Filter Kategori -->
+                <div>
+                    <label class="block text-xs font-semibold text-stone-500 mb-1">Kategori Sembako</label>
+                    <select id="categoryFilter" onchange="filterProducts()" class="w-full border border-stone-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:border-emerald-600">
+                        <option value="Semua">Semua Kategori</option>
+                        <option value="Beras & Biji-bijian">Beras & Biji-bijian</option>
+                        <option value="Minyak & Mentega">Minyak & Mentega</option>
+                        <option value="Telur & Susu">Telur & Susu</option>
+                        <option value="Gula & Pemanis">Gula & Pemanis</option>
+                        <option value="Tepung & Bumbu">Tepung & Bumbu</option>
+                    </select>
+                </div>
+
+                <!-- Filter Batas Harga Maksimal -->
+                <div>
+                    <label class="block text-xs font-semibold text-stone-500 mb-1">Rentang Harga</label>
+                    <select id="priceFilter" onchange="filterProducts()" class="w-full border border-stone-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:border-emerald-600">
+                        <option value="all">Semua Harga</option>
+                        <option value="under20">Di bawah Rp 20.000</option>
+                        <option value="20to50">Rp 20.000 - Rp 50.000</option>
+                        <option value="above50">Di atas Rp 50.000</option>
+                    </select>
+                </div>
+
+                <!-- Urutkan -->
+                <div>
+                    <label class="block text-xs font-semibold text-stone-500 mb-1">Urutkan Tampilan</label>
+                    <select id="sortFilter" onchange="filterProducts()" class="w-full border border-stone-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:border-emerald-600">
+                        <option value="default">Paling Sesuai</option>
+                        <option value="low">Harga Terendah</option>
+                        <option value="high">Harga Tertinggi</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <!-- Grid Daftar Produk -->
+        <div id="productGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+            <!-- Produk akan dimuat otomatis oleh JavaScript -->
+        </div>
+
+        <!-- Pesan Jika Produk Tidak Ditemukan -->
+        <div id="emptyState" class="hidden text-center py-16">
+            <p class="text-stone-500 font-medium">Barang yang Anda cari tidak ditemukan.</p>
+            <button onclick="resetFilters()" class="mt-3 text-sm text-emerald-700 font-semibold underline">Tampilkan Semua Barang</button>
+        </div>
+    </main>
+
+    <!-- MODAL DETAIL PRODUK & REKOMENDASI TERKAIT -->
+    <div id="modalDetail" class="fixed inset-0 bg-black/50 z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 relative custom-scroll">
+            <button onclick="closeModal('modalDetail')" class="absolute top-4 right-4 text-stone-400 hover:text-stone-800 font-bold text-xl px-2">&times;</button>
+            
+            <div id="detailContent" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Isi detail produk diisi dinamis -->
+            </div>
+
+            <!-- Rekomendasi Produk Terkait -->
+            <div class="mt-8 pt-6 border-t border-stone-200">
+                <h4 class="font-bold text-sm text-stone-800 mb-3">Rekomendasi Kebutuhan Dapur Lainnya</h4>
+                <div id="relatedProducts" class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                    <!-- Produk terkait diisi dinamis -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SIDEBAR KERANJANG & FORM CHECKOUT -->
+    <div id="cartDrawer" class="fixed inset-0 bg-black/50 z-50 hidden justify-end">
+        <div class="bg-white w-full max-w-lg h-full flex flex-col justify-between overflow-y-auto custom-scroll">
+            <!-- Header Keranjang -->
+            <div class="p-5 border-b border-stone-200 flex items-center justify-between sticky top-0 bg-white z-10">
+                <h3 class="font-bold text-lg text-stone-900">Keranjang & Pengiriman</h3>
+                <button onclick="closeCart()" class="text-stone-500 hover:text-stone-900 text-2xl leading-none">&times;</button>
+            </div>
+
+            <!-- Isi Keranjang & Kalkulator Ongkir -->
+            <div class="p-5 space-y-6 flex-grow">
+                <!-- Daftar Item di Keranjang -->
+                <div>
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-stone-400 mb-3">1. Daftar Belanjaan</h4>
+                    <div id="cartItemsContainer" class="space-y-3">
+                        <!-- Item keranjang dirender di sini -->
+                    </div>
+                </div>
+
+                <!-- Form Alamat & Perhitungan Ongkos Kirim Otomatis -->
+                <div id="checkoutSection" class="space-y-4 pt-4 border-t border-stone-200">
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-stone-400">2. Alamat & Ekspedisi</h4>
+                    
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-medium text-stone-600 mb-1">Nama Penerima</label>
+                            <input type="text" id="custName" placeholder="Nama lengkap Anda" class="w-full border border-stone-300 rounded-lg px-3 py-2 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-stone-600 mb-1">Wilayah Tujuan (Ongkir Otomatis)</label>
+                            <select id="shippingZone" onchange="calculateCheckout()" class="w-full border border-stone-300 rounded-lg px-3 py-2 text-sm bg-white">
+                                <option value="Dalam Kota">Dalam Kota</option>
+                                <option value="Luar Kota (Satu Provinsi)">Luar Kota (Satu Provinsi)</option>
+                                <option value="Luar Provinsi">Luar Provinsi</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-medium text-stone-600 mb-1">Alamat Lengkap</label>
+                        <textarea id="custAddress" rows="2" placeholder="Nama jalan, nomor rumah, RT/RW, patokan..." class="w-full border border-stone-300 rounded-lg px-3 py-2 text-sm"></textarea>
+                    </div>
+
+                    <!-- Pilihan Ekspedisi & Estimasi Tiba -->
+                    <div>
+                        <label class="block text-xs font-medium text-stone-600 mb-1">Pilih Layanan Ekspedisi</label>
+                        <select id="courierSelect" onchange="calculateCheckout()" class="w-full border border-stone-300 rounded-lg px-3 py-2 text-sm bg-white">
+                            <!-- Diisi otomatis dari data.js -->
+                        </select>
+                        <p id="courierEstimate" class="text-xs text-emerald-700 font-medium mt-1"></p>
+                    </div>
+
+                    <!-- Metode Pembayaran -->
+                    <div class="pt-4 border-t border-stone-200">
+                        <h4 class="text-xs font-bold uppercase tracking-wider text-stone-400 mb-2">3. Metode Pembayaran Aman</h4>
+                        <div class="space-y-2 text-sm">
+                            <label class="flex items-center gap-3 p-3 border border-stone-200 rounded-lg cursor-pointer hover:bg-stone-50">
+                                <input type="radio" name="paymentMethod" value="Transfer Bank Virtual Account (BCA / Mandiri / BRI)" checked class="accent-emerald-700">
+                                <div>
+                                    <p class="font-semibold text-stone-800">Transfer Bank (Virtual Account)</p>
+                                    <p class="text-xs text-stone-500">BCA, Mandiri, BNI, BRI — Verifikasi otomatis</p>
+                                </div>
+                            </label>
+                            <label class="flex items-center gap-3 p-3 border border-stone-200 rounded-lg cursor-pointer hover:bg-stone-50">
+                                <input type="radio" name="paymentMethod" value="E-Wallet & QRIS (GoPay / OVO / DANA / ShopeePay)" class="accent-emerald-700">
+                                <div>
+                                    <p class="font-semibold text-stone-800">E-Wallet / QRIS Instan</p>
+                                    <p class="text-xs text-stone-500">GoPay, OVO, DANA, ShopeePay, LinkAja</p>
+                                </div>
+                            </label>
+                            <label class="flex items-center gap-3 p-3 border border-stone-200 rounded-lg cursor-pointer hover:bg-stone-50">
+                                <input type="radio" name="paymentMethod" value="Bayar di Tempat (COD)" class="accent-emerald-700">
+                                <div>
+                                    <p class="font-semibold text-stone-800">Bayar di Tempat (COD)</p>
+                                    <p class="text-xs text-stone-500">Bayar tunai saat sembako tiba di rumah</p>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Ringkasan Total & Tombol Bayar -->
+            <div id="checkoutFooter" class="p-5 bg-stone-50 border-t border-stone-200">
+                <div class="space-y-1 text-sm mb-4">
+                    <div class="flex justify-between text-stone-600">
+                        <span>Subtotal Belanja (<span id="totalWeightLabel">0 kg</span>)</span>
+                        <span id="subtotalLabel">Rp 0</span>
+                    </div>
+                    <div class="flex justify-between text-stone-600">
+                        <span>Ongkos Kirim Otomatis</span>
+                        <span id="shippingCostLabel">Rp 0</span>
+                    </div>
+                    <div class="flex justify-between font-bold text-base text-stone-900 pt-2 border-t border-stone-200">
+                        <span>Total Pembayaran</span>
+                        <span id="grandTotalLabel" class="text-emerald-700">Rp 0</span>
+                    </div>
+                </div>
+                <button onclick="processCheckout()" class="w-full bg-emerald-700 hover:bg-emerald-800 text-white font-semibold py-3 rounded-xl transition shadow-sm">
+                    Buat Pesanan & Bayar Sekarang
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL PELACAKAN PESANAN  -->
+    <div id="modalTrack" class="fixed inset-0 bg-black/50 z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 relative">
+            <button onclick="closeModal('modalTrack')" class="absolute top-4 right-4 text-stone-400 hover:text-stone-800 text-xl font-bold">&times;</button>
+            <h3 class="font-bold text-lg text-stone-900 mb-1">Lacak Status Pengiriman</h3>
+            <p class="text-xs text-stone-500 mb-4">Masukkan nomor resi yang Anda dapatkan setelah checkout.</p>
+            
+            <div class="flex gap-2 mb-5">
+                <input type="text" id="trackResiInput" placeholder="Masukkan No. Resi (misal: SMB-882910)" class="w-full border border-stone-300 rounded-lg px-3 py-2 text-sm">
+                <button onclick="searchOrder()" class="bg-emerald-700 text-white px-4 py-2 rounded-lg text-sm font-semibold hover:bg-emerald-800">Lacak</button>
+            </div>
+
+            <div id="trackResult" class="text-sm">
+                <!-- Hasil pelacakan ditampilkan di sini -->
+            </div>
+        </div>
+    </div>
+
+    <!-- FOOTER -->
+    <footer class="bg-white border-t border-stone-200 mt-12 py-6">
+        <div class="max-w-7xl mx-auto px-4 text-center sm:flex sm:justify-between sm:text-left text-xs text-stone-500">
+            <p>&copy; 2026 Kinyoy Mart. Hak Cipta Dilindungi.</p>
+            <p class="mt-2 sm:mt-0"><a href="admin.html" class="text-emerald-700 font-semibold hover:underline">&rarr;</a></p>
+        </div>
+    </footer>
+
+    <!-- LOGIKA JAVASCRIPT HALAMAN PELANGGAN -->
+    <script src="data.js"></script>
+    <script>
+        let cart = [];
+
+        // Jalankan saat halaman pertama kali dibuka
+        window.onload = function() {
+            initDatabase();
+            populateCouriers();
+            filterProducts();
+        };
+
+        // 1. RENDER DAFTAR PRODUK & FILTERING
+        function filterProducts() {
+            const products = getProducts();
+            const keyword = document.getElementById('searchInput').value.toLowerCase();
+            const category = document.getElementById('categoryFilter').value;
+            const priceRange = document.getElementById('priceFilter').value;
+            const sortBy = document.getElementById('sortFilter').value;
+
+            let filtered = products.filter(p => {
+                const matchKeyword = p.nama.toLowerCase().includes(keyword) || p.deskripsi.toLowerCase().includes(keyword);
+                const matchCategory = category === 'Semua' || p.kategori === category;
+                
+                let matchPrice = true;
+                if (priceRange === 'under20') matchPrice = p.harga < 20000;
+                else if (priceRange === '20to50') matchPrice = p.harga >= 20000 && p.harga <= 50000;
+                else if (priceRange === 'above50') matchPrice = p.harga > 50000;
+
+                return matchKeyword && matchCategory && matchPrice;
+            });
+
+            if (sortBy === 'low') filtered.sort((a, b) => a.harga - b.harga);
+            if (sortBy === 'high') filtered.sort((a, b) => b.harga - a.harga);
+
+            const grid = document.getElementById('productGrid');
+            const empty = document.getElementById('emptyState');
+            grid.innerHTML = '';
+
+            if (filtered.length === 0) {
+                empty.classList.remove('hidden');
+                return;
+            }
+            empty.classList.add('hidden');
+
+           filtered.forEach(p => {
+            const isOut = p.stok <= 0;
+            const beratTampil = p.berat >= 1000
+                ? `${(p.berat / 1000).toFixed(1).replace(/\.0$/, '')} kg`
+                : `${p.berat} gram`;
+
+            grid.innerHTML += `
+                <div class="bg-white rounded-xl border border-stone-200 overflow-hidden hover:shadow-md transition flex flex-col justify-between">
+                    <div>
+                        <div class="relative h-48 bg-stone-100 cursor-pointer overflow-hidden" onclick="showDetail(${p.id})">
+                            <img src="${p.gambar}" alt="${p.nama}" class="w-full h-full object-cover hover:scale-105 transition duration-300" onerror="this.src='https://placehold.co/600x400?text=Foto+Produk'">
+                            <span class="absolute top-2.5 left-2.5 bg-white/90 backdrop-blur-sm text-stone-700 text-[11px] font-semibold px-2.5 py-1 rounded-md">
+                                ${p.kategori}
+                            </span>
+                            ${isOut ? '<span class="absolute inset-0 bg-black/60 text-white font-bold flex items-center justify-center">STOK HABIS</span>' : ''}
+                        </div>
+                        <div class="p-4">
+                            <h3 onclick="showDetail(${p.id})" class="font-bold text-stone-900 text-base mb-1 cursor-pointer hover:text-emerald-700 line-clamp-2">${p.nama}</h3>
+                            <p class="text-xs text-stone-500 line-clamp-2 mb-2">${p.deskripsi}</p>
+                            <!-- TAMBAHKAN BARIS BERAT DI BAWAH DESKRIPSI -->
+                            <p class="text-[11px] font-semibold text-stone-600">Berat: ${beratTampil}</p>
+                        </div>
+                    </div>
+                    <div class="px-4 pb-4 pt-2 border-t border-stone-100 flex items-center justify-between">
+                        <div>
+                            <p class="text-xs text-stone-400">Stok: ${p.stok}</p>
+                            <p class="font-bold text-emerald-700 text-base">${formatRupiah(p.harga)}</p>
+                        </div>
+                        <button onclick="addToCart(${p.id})" ${isOut ? 'disabled' : ''} 
+                            class="${isOut ? 'bg-stone-200 text-stone-400 cursor-not-allowed' : 'bg-emerald-700 hover:bg-emerald-800 text-white'} px-3.5 py-2 rounded-lg text-xs font-semibold transition">
+                            + Keranjang
+                        </button>
+                    </div>
+                </div>
+            `;
+        });
+        }
+
+        function resetFilters() {
+            document.getElementById('searchInput').value = '';
+            document.getElementById('categoryFilter').value = 'Semua';
+            document.getElementById('priceFilter').value = 'all';
+            document.getElementById('sortFilter').value = 'default';
+            filterProducts();
+        }
+
+        // 2. DETAIL PRODUK & REKOMENDASI TERKAIT
+        function showDetail(id) {
+            const products = getProducts();
+            const product = products.find(p => p.id === id);
+            if (!product) return;
+
+            const detailBox = document.getElementById('detailContent');
+            detailBox.innerHTML = `
+                <div class="rounded-xl overflow-hidden bg-stone-100 h-64">
+                    <img src="${product.gambar}" alt="${product.nama}" class="w-full h-full object-cover" onerror="this.src='https://placehold.co/600x400?text=Foto+Produk'">
+                </div>
+                <div class="flex flex-col justify-between">
+                    <div>
+                        <span class="text-xs font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-md">${product.kategori}</span>
+                        <h3 class="text-xl font-bold text-stone-900 mt-2">${product.nama}</h3>
+                        <p class="text-2xl font-bold text-emerald-700 mt-2">${formatRupiah(product.harga)}</p>
+                        <p class="text-xs text-stone-500 mt-1">Berat kemasan: ${product.berat / 1000} kg • Sisa stok: ${product.stok} unit</p>
+                        <p class="text-sm text-stone-600 mt-4 leading-relaxed">${product.deskripsi}</p>
+                    </div>
+                    <button onclick="addToCart(${product.id}); closeModal('modalDetail');" ${product.stok <= 0 ? 'disabled' : ''} 
+                        class="mt-6 w-full bg-emerald-700 hover:bg-emerald-800 disabled:bg-stone-300 text-white font-semibold py-2.5 rounded-xl text-sm transition">
+                        ${product.stok <= 0 ? 'Stok Habis' : 'Masukkan ke Keranjang'}
+                    </button>
+                </div>
+            `;
+
+            // Cari produk terkait (kategori sama atau lainnya)
+            const related = products.filter(p => p.id !== id).slice(0, 3);
+            const relatedBox = document.getElementById('relatedProducts');
+            relatedBox.innerHTML = '';
+            related.forEach(r => {
+                relatedBox.innerHTML += `
+                    <div onclick="showDetail(${r.id})" class="border border-stone-200 rounded-lg p-2 cursor-pointer hover:border-emerald-600 transition">
+                        <img src="${r.gambar}" class="w-full h-20 object-cover rounded mb-1.5" onerror="this.src='https://placehold.co/300x200?text=Produk'">
+                        <p class="text-xs font-semibold text-stone-800 truncate">${r.nama}</p>
+                        <p class="text-xs font-bold text-emerald-700">${formatRupiah(r.harga)}</p>
+                    </div>
+                `;
+            });
+
+            openModal('modalDetail');
+        }
+
+        // 3. MANAJEMEN KERANJANG BELANJA
+        function addToCart(id) {
+            const products = getProducts();
+            const product = products.find(p => p.id === id);
+            if (!product || product.stok <= 0) return;
+
+            const existing = cart.find(item => item.id === id);
+            if (existing) {
+                if (existing.qty < product.stok) {
+                    existing.qty++;
+                } else {
+                    alert('Jumlah melebihi stok yang tersedia.');
+                    return;
+                }
+            } else {
+                cart.push({ id: product.id, nama: product.nama, harga: product.harga, berat: product.berat, gambar: product.gambar, qty: 1 });
+            }
+            updateCartBadge();
+        }
+
+        function updateQty(id, delta) {
+            const products = getProducts();
+            const product = products.find(p => p.id === id);
+            const item = cart.find(i => i.id === id);
+            if (!item) return;
+
+            const newQty = item.qty + delta;
+            if (newQty <= 0) {
+                cart = cart.filter(i => i.id !== id);
+            } else if (newQty <= product.stok) {
+                item.qty = newQty;
+            } else {
+                alert('Stok maksimal tercapai.');
+            }
+            updateCartBadge();
+            renderCart();
+        }
+
+        function updateCartBadge() {
+            const totalItems = cart.reduce((sum, item) => sum + item.qty, 0);
+            document.getElementById('cartBadge').innerText = totalItems;
+        }
+
+        function openCart() {
+            renderCart();
+            document.getElementById('cartDrawer').classList.remove('hidden');
+            document.getElementById('cartDrawer').classList.add('flex');
+        }
+
+        function closeCart() {
+            document.getElementById('cartDrawer').classList.add('hidden');
+            document.getElementById('cartDrawer').classList.remove('flex');
+        }
+
+        function renderCart() {
+            const container = document.getElementById('cartItemsContainer');
+            const checkoutSec = document.getElementById('checkoutSection');
+            const checkoutFoot = document.getElementById('checkoutFooter');
+
+            if (cart.length === 0) {
+                container.innerHTML = '<p class="text-sm text-stone-400 py-6 text-center bg-stone-50 rounded-lg">Keranjang belanja masih kosong.</p>';
+                checkoutSec.classList.add('hidden');
+                checkoutFoot.classList.add('hidden');
+                return;
+            }
+
+            checkoutSec.classList.remove('hidden');
+            checkoutFoot.classList.remove('hidden');
+            container.innerHTML = '';
+
+            cart.forEach(item => {
+                container.innerHTML += `
+                    <div class="flex items-center justify-between gap-3 bg-stone-50 p-3 rounded-lg border border-stone-200">
+                        <img src="${item.gambar}" class="w-12 h-12 rounded object-cover" onerror="this.src='https://placehold.co/100?text=Item'">
+                        <div class="flex-grow">
+                            <p class="text-xs font-bold text-stone-800">${item.nama}</p>
+                            <p class="text-xs text-emerald-700 font-semibold">${formatRupiah(item.harga)}</p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button onclick="updateQty(${item.id}, -1)" class="w-6 h-6 bg-white border border-stone-300 rounded text-xs font-bold">-</button>
+                            <span class="text-xs font-semibold w-4 text-center">${item.qty}</span>
+                            <button onclick="updateQty(${item.id}, 1)" class="w-6 h-6 bg-white border border-stone-300 rounded text-xs font-bold">+</button>
+                        </div>
+                    </div>
+                `;
+            });
+
+            calculateCheckout();
+        }
+
+        // 4. PERHITUNGAN ONGKIR OTOMATIS & CHECKOUT
+        function populateCouriers() {
+            const select = document.getElementById('courierSelect');
+            couriers.forEach(c => {
+                select.innerHTML += `<option value="${c.id}">${c.nama} (${c.estimasi})</option>`;
+            });
+        }
+
+        function calculateCheckout() {
+            const subtotal = cart.reduce((sum, item) => sum + (item.harga * item.qty), 0);
+            const totalGram = cart.reduce((sum, item) => sum + (item.berat * item.qty), 0);
+            const totalKg = Math.max(1, Math.ceil(totalGram / 1000)); // Pembulatan minimal 1 kg
+
+            const zone = document.getElementById('shippingZone').value;
+            const courierId = document.getElementById('courierSelect').value;
+            const courierObj = couriers.find(c => c.id === courierId);
+            const rateObj = shippingRates[zone];
+
+            // Rumus Ongkir Otomatis: (Tarif Dasar + (Berat Kg * Tarif per Kg)) * Pengali Layanan Ekspedisi
+            const rawShipping = (rateObj.base + (totalKg * rateObj.perKg)) * courierObj.multiplier;
+            const shippingCost = Math.round(rawShipping / 500) * 500; // Dibulatkan ke 500 terdekat
+            const grandTotal = subtotal + shippingCost;
+
+            document.getElementById('totalWeightLabel').innerText = `${(totalGram/1000).toFixed(1)} kg`;
+            document.getElementById('subtotalLabel').innerText = formatRupiah(subtotal);
+            document.getElementById('shippingCostLabel').innerText = formatRupiah(shippingCost);
+            document.getElementById('grandTotalLabel').innerText = formatRupiah(grandTotal);
+            document.getElementById('courierEstimate').innerText = `Estimasi pengiriman: ${courierObj.estimasi}`;
+
+            return { subtotal, shippingCost, grandTotal, courierName: courierObj.nama };
+        }
+
+        function processCheckout() {
+            const name = document.getElementById('custName').value.trim();
+            const address = document.getElementById('custAddress').value.trim();
+            const zone = document.getElementById('shippingZone').value;
+            const payment = document.querySelector('input[name="paymentMethod"]:checked').value;
+
+            if (!name || !address) {
+                alert('Mohon lengkapi nama penerima dan alamat lengkap pengiriman.');
+                return;
+            }
+
+            const calc = calculateCheckout();
+            const resiNumber = 'SMB-' + Math.floor(100000 + Math.random() * 900000);
+
+            // Kurangi stok di database produk secara otomatis
+            let products = getProducts();
+            cart.forEach(cItem => {
+                const idx = products.findIndex(p => p.id === cItem.id);
+                if (idx !== -1) {
+                    products[idx].stok = Math.max(0, products[idx].stok - cItem.qty);
+                }
+            });
+            saveProducts(products);
+
+            // Simpan riwayat pesanan untuk pelacakan & halaman admin
+            const newOrder = {
+                resi: resiNumber,
+                tanggal: new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }),
+                pelanggan: name,
+                alamat: `${address} (${zone})`,
+                ekspedisi: calc.courierName,
+                pembayaran: payment,
+                total: calc.grandTotal,
+                status: 'Menunggu Pengemasan',
+                items: cart.map(i => ({ nama: i.nama, qty: i.qty, harga: i.harga }))
+            };
+
+            const orders = getOrders();
+            orders.unshift(newOrder);
+            saveOrders(orders);
+
+            // Reset keranjang & tampilkan nomor resi
+            cart = [];
+            updateCartBadge();
+            closeCart();
+            filterProducts();
+
+            document.getElementById('trackResiInput').value = resiNumber;
+            openModal('modalTrack');
+            searchOrder(true);
+        }
+
+        // 5. PELACAKAN PESANAN
+        function quickTrack() {
+            const val = document.getElementById('quickResiInput').value.trim();
+            if (!val) return;
+            document.getElementById('trackResiInput').value = val;
+            openModal('modalTrack');
+            searchOrder();
+        }
+
+        function searchOrder(isNew = false) {
+            const resi = document.getElementById('trackResiInput').value.trim().toUpperCase();
+            const orders = getOrders();
+            const found = orders.find(o => o.resi === resi);
+            const resultBox = document.getElementById('trackResult');
+
+            if (!found) {
+                resultBox.innerHTML = `<div class="p-3 bg-red-50 text-red-700 rounded-lg text-xs">Nomor resi <b>${resi}</b> tidak ditemukan. Pastikan penulisan sudah benar.</div>`;
+                return;
+            }
+
+            resultBox.innerHTML = `
+                ${isNew ? '<div class="p-3 bg-emerald-50 text-emerald-800 rounded-lg text-xs mb-3 font-medium">Pesanan berhasil dibuat! Simpan nomor resi Anda di bawah ini.</div>' : ''}
+                <div class="border border-stone-200 rounded-xl p-4 bg-stone-50 space-y-2.5">
+                    <div class="flex justify-between items-center border-b border-stone-200 pb-2">
+                        <span class="text-xs text-stone-500">No. Resi: <b class="text-stone-900">${found.resi}</b></span>
+                        <span class="bg-amber-100 text-amber-800 text-xs font-bold px-2.5 py-0.5 rounded-full">${found.status}</span>
+                    </div>
+                    <p class="text-xs text-stone-600"><b>Penerima:</b> ${found.pelanggan}</p>
+                    <p class="text-xs text-stone-600"><b>Tujuan:</b> ${found.alamat}</p>
+                    <p class="text-xs text-stone-600"><b>Ekspedisi:</b> ${found.ekspedisi}</p>
+                    <p class="text-xs text-stone-600"><b>Pembayaran:</b> ${found.pembayaran}</p>
+                    <div class="pt-2 border-t border-stone-200 flex justify-between font-bold text-stone-900">
+                        <span>Total Tagihan</span>
+                        <span class="text-emerald-700">${formatRupiah(found.total)}</span>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Helper Modal
+        function openModal(id) {
+            document.getElementById(id).classList.remove('hidden');
+            document.getElementById(id).classList.add('flex');
+        }
+        function closeModal(id) {
+            document.getElementById(id).classList.add('hidden');
+            document.getElementById(id).classList.remove('flex');
+        }
+    </script>
+</body>
+</html>
