@@ -645,7 +645,6 @@ const defaultProducts = [
         "deskripsi": "Garam meja halus mengandung yodium tinggi untuk menjaga kesehatan keluarga dan menyedapkan setiap masakan."
     }
 ];
-
 // 2. DATA ONGKIR BERDASARKAN WILAYAH & EKSPEDISI
 const shippingRates = {
     "Dalam Kota": { base: 8000, perKg: 2000 },
